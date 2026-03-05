@@ -1,6 +1,10 @@
 services:
   rabbitmq:
-    image: rabbitmq:3-management
+    image: rabbitmq:management
+    environment:
+      RABBITMQ_ERLANG_COOKIE: "MY_SECRET_COOKIE"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -10,40 +14,39 @@ services:
       timeout: 5s
       retries: 5
 
-  # --- MONGODB ---
   mongo:
-    image: mongo:latest
-    restart: always
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: password123
+    image: mongo
+    # REMOVED environment variables here to avoid the KeyFile crash
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "27017:27017"
     volumes:
       - mongodb_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: >
+        mongosh --quiet --eval 
+        "try { if (rs.status().ok) quit(0); } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}); quit(0); }"
       interval: 10s
-      timeout: 5s
+      timeout: 10s
       retries: 5
 
-  # --- POSTGRESQL (Bitnami) ---
   postgresql:
-    image: bitnami/postgresql:latest
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgresql_data:/bitnami/postgresql
+    image: postgres
+    shm_size: 128mb
     environment:
-      - POSTGRESQL_USERNAME=postgres
-      - POSTGRESQL_PASSWORD=my_password
-      - POSTGRESQL_DATABASE=my_database
-      - ALLOW_EMPTY_PASSWORD=yes
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: my_password
+      POSTGRES_DB: my_database
+    volumes:
+      - postgresql_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d my_database"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
+    ports:
+      - "5432:5432"
 
   # --- NESTJS APPS ---
   auth:
@@ -86,6 +89,7 @@ services:
       - CHOKIDAR_USEPOLLING=true
       - WATCHPACK_POLLING=true
       - CHOKIDAR_INTERVAL=1000
+      - MONGODB_URI=mongodb://mongo:27017/my_database?replicaSet=rs0
     ports:
       - "3000:3000"
     volumes:
@@ -118,3 +122,4 @@ services:
 volumes:
   mongodb_data:
   postgresql_data:
+  rabbitmq_data:

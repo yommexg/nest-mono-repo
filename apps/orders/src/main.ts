@@ -11,6 +11,6 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   await app.listen(configService.get('PORT') ?? 3000);
 
-  console.log('Welcome to the Order app');
+  console.log('Welcome to the Order service app');
 }
 void bootstrap();
