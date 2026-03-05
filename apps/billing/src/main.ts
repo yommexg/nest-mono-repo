@@ -9,6 +9,6 @@ async function bootstrap() {
   app.connectMicroservice(rabbitmqService.getOptions('BILLING'));
 
   await app.startAllMicroservices();
-  console.log('This is billing service');
+  console.log('This is Billing service');
 }
 void bootstrap();

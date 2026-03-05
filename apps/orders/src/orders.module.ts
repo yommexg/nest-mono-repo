@@ -1,17 +1,17 @@
 import { Module } from '@nestjs/common';
-import { DatabaseModule, RabbitMqModule } from '@app/common';
+import { MongooseModule, RabbitMqModule } from '@app/common';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { ConfigModule } from './config/config.module';
 import { OrdersRepository } from './orders-repository';
-import { MongooseModule } from './mongoose/mongoose.module';
 import { BILLING_SERVICE } from './constants';
+import { DatabaseModule } from './database/database.module';
 
 @Module({
   imports: [
     ConfigModule,
-    DatabaseModule,
     MongooseModule,
+    DatabaseModule,
     RabbitMqModule.register({ name: BILLING_SERVICE }),
   ],
   controllers: [OrdersController],

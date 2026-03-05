@@ -1,16 +1,16 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule as NestMongooseModule } from '@nestjs/mongoose';
+import { MongooseModule } from '@nestjs/mongoose';
 import { Order, OrderSchema } from '../schemas/order.schema';
 
 @Module({
   imports: [
-    NestMongooseModule.forFeature([
+    MongooseModule.forFeature([
       {
         name: Order.name,
         schema: OrderSchema,
       },
     ]),
   ],
-  exports: [NestMongooseModule],
+  exports: [MongooseModule],
 })
-export class MongooseModule {}
+export class DatabaseModule {}

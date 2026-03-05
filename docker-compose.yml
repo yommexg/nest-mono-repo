@@ -1,4 +1,72 @@
 services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- MONGODB ---
+  mongo:
+    image: mongo:latest
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: password123
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- POSTGRESQL (Bitnami) ---
+  postgresql:
+    image: bitnami/postgresql:latest
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgresql_data:/bitnami/postgresql
+    environment:
+      - POSTGRESQL_USERNAME=postgres
+      - POSTGRESQL_PASSWORD=my_password
+      - POSTGRESQL_DATABASE=my_database
+      - ALLOW_EMPTY_PASSWORD=yes
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d my_database"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- NESTJS APPS ---
+  auth:
+    build:
+      context: .
+      dockerfile: ./apps/auth/Dockerfile
+      target: development
+    command: npm run start:dev auth -- --poll 1000
+    env_file:
+      - ./apps/auth/.env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_INTERVAL=1000
+    volumes:
+      - .:/usr/src/app:cached
+      - /usr/src/app/node_modules
+
   orders:
     build:
       context: .
@@ -8,11 +76,9 @@ services:
     env_file:
       - ./apps/orders/.env
     depends_on:
-      mongodb-primary:
-        condition: service_started
-      mongodb-secondary:
-        condition: service_started
-      mongodb-arbiter:
+      mongo:
+        condition: service_healthy
+      auth:
         condition: service_started
       rabbitmq:
         condition: service_healthy
@@ -20,11 +86,12 @@ services:
       - CHOKIDAR_USEPOLLING=true
       - WATCHPACK_POLLING=true
       - CHOKIDAR_INTERVAL=1000
+    ports:
+      - "3000:3000"
     volumes:
       - .:/usr/src/app:cached
       - /usr/src/app/node_modules
-    ports:
-      - "3000:3000"
+
   billing:
     build:
       context: .
@@ -34,11 +101,9 @@ services:
     env_file:
       - ./apps/billing/.env
     depends_on:
-      mongodb-primary:
-        condition: service_started
-      mongodb-secondary:
-        condition: service_started
-      mongodb-arbiter:
+      mongo:
+        condition: service_healthy
+      auth:
         condition: service_started
       rabbitmq:
         condition: service_healthy
@@ -49,49 +114,7 @@ services:
     volumes:
       - .:/usr/src/app:cached
       - /usr/src/app/node_modules
-  rabbitmq:
-    image: rabbitmq:3-management # 1. Added management UI
-    ports:
-      - "5672:5672"
-      - "15672:15672" # 2. UI port (User/Pass: guest/guest)
-    healthcheck: # 3. Added healthcheck
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-  mongodb-primary:
-    image: bitnami/mongodb:latest
-    environment:
-      - MONGODB_ADVERTISED_HOSTNAME=mongodb-primary
-      - MONGODB_REPLICA_SET_MODE=primary
-      - MONGODB_ROOT_PASSWORD=password123
-      - MONGODB_REPLICA_SET_KEY=replicasetkey123
-    volumes:
-      - mongodb_master_data:/bitnami/mongodb
-    ports:
-      - 27017:27017
-
-  mongodb-secondary:
-    image: bitnami/mongodb:latest
-    depends_on:
-      - mongodb-primary
-    environment:
-      - MONGODB_ADVERTISED_HOSTNAME=mongodb-secondary
-      - MONGODB_REPLICA_SET_MODE=secondary
-      - MONGODB_INITIAL_PRIMARY_HOST=mongodb-primary
-      - MONGODB_INITIAL_PRIMARY_ROOT_PASSWORD=password123
-      - MONGODB_REPLICA_SET_KEY=replicasetkey123
-
-  mongodb-arbiter:
-    image: bitnami/mongodb:latest
-    depends_on:
-      - mongodb-primary
-    environment:
-      - MONGODB_ADVERTISED_HOSTNAME=mongodb-arbiter
-      - MONGODB_REPLICA_SET_MODE=arbiter
-      - MONGODB_INITIAL_PRIMARY_HOST=mongodb-primary
-      - MONGODB_INITIAL_PRIMARY_ROOT_PASSWORD=password123
-      - MONGODB_REPLICA_SET_KEY=replicasetkey123
 
 volumes:
-  mongodb_master_data:
+  mongodb_data:
+  postgresql_data:

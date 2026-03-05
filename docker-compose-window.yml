@@ -1,0 +1,162 @@
+#  orders:
+#     build:
+#       context: .
+#       dockerfile: ./apps/orders/Dockerfile
+#       target: development
+#     command: npm run start:dev orders -- --poll 1000
+#     env_file:
+#       - ./apps/orders/.env
+#     depends_on:
+#       mongodb-primary:
+#         condition: service_started
+#       mongodb-secondary:
+#         condition: service_started
+#       mongodb-arbiter:
+#         condition: service_started
+#       billing:
+#         condition: service_started
+#       auth:
+#         condition: service_started
+#       rabbitmq:
+#         condition: service_healthy
+#     environment:
+#       - CHOKIDAR_USEPOLLING=true
+#       - WATCHPACK_POLLING=true
+#       - CHOKIDAR_INTERVAL=1000
+#     volumes:
+#       - .:/usr/src/app:cached
+#       - /usr/src/app/node_modules
+#     ports:
+#       - "3000:3000"
+
+#   billing:
+#     build:
+#       context: .
+#       dockerfile: ./apps/billing/Dockerfile
+#       target: development
+#     command: npm run start:dev billing -- --poll 1000
+#     env_file:
+#       - ./apps/billing/.env
+#     depends_on:
+#       mongodb-primary:
+#         condition: service_started
+#       mongodb-secondary:
+#         condition: service_started
+#       mongodb-arbiter:
+#         condition: service_started
+#       auth:
+#         condition: service_started
+#       rabbitmq:
+#         condition: service_healthy
+#     environment:
+#       - CHOKIDAR_USEPOLLING=true
+#       - WATCHPACK_POLLING=true
+#       - CHOKIDAR_INTERVAL=1000
+#     volumes:
+#       - .:/usr/src/app:cached
+#       - /usr/src/app/node_modules
+
+#   auth:
+#     build:
+#       context: .
+#       dockerfile: ./apps/auth/Dockerfile
+#       target: development
+#     command: npm run start:dev auth -- --poll 1000
+#     env_file:
+#       - ./apps/auth/.env
+#     depends_on:
+#       postgresql-master:
+#         condition: service_started
+#       postgresql-slave:
+#         condition: service_started
+#       rabbitmq:
+#         condition: service_healthy
+#     environment:
+#       - CHOKIDAR_USEPOLLING=true
+#       - WATCHPACK_POLLING=true
+#       - CHOKIDAR_INTERVAL=1000
+#     volumes:
+#       - .:/usr/src/app:cached
+#       - /usr/src/app/node_modules
+
+#   rabbitmq:
+#     image: rabbitmq:3-management
+#     ports:
+#       - "5672:5672"
+#       - "15672:15672"
+#     healthcheck:
+#       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+
+#   mongodb-primary:
+#     image: bitnami/mongodb:latest
+#     environment:
+#       - MONGODB_ADVERTISED_HOSTNAME=mongodb-primary
+#       - MONGODB_REPLICA_SET_MODE=primary
+#       - MONGODB_ROOT_PASSWORD=password123
+#       - MONGODB_REPLICA_SET_KEY=replicasetkey123
+#     volumes:
+#       - mongodb_master_data:/bitnami/mongodb
+#     ports:
+#       - "27017:27017"
+
+#   mongodb-secondary:
+#     image: bitnami/mongodb:latest
+#     depends_on:
+#       - mongodb-primary
+#     environment:
+#       - MONGODB_ADVERTISED_HOSTNAME=mongodb-secondary
+#       - MONGODB_REPLICA_SET_MODE=secondary
+#       - MONGODB_INITIAL_PRIMARY_HOST=mongodb-primary
+#       - MONGODB_INITIAL_PRIMARY_ROOT_PASSWORD=password123
+#       - MONGODB_REPLICA_SET_KEY=replicasetkey123
+
+#   mongodb-arbiter:
+#     image: bitnami/mongodb:latest
+#     depends_on:
+#       - mongodb-primary
+#     environment:
+#       - MONGODB_ADVERTISED_HOSTNAME=mongodb-arbiter
+#       - MONGODB_REPLICA_SET_MODE=arbiter
+#       - MONGODB_INITIAL_PRIMARY_HOST=mongodb-primary
+#       - MONGODB_INITIAL_PRIMARY_ROOT_PASSWORD=password123
+#       - MONGODB_REPLICA_SET_KEY=replicasetkey123
+
+#   postgresql-master:
+#     image: docker.io/bitnami/postgresql:latest
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - postgresql_master_data:/bitnami/postgresql
+#     environment:
+#       - POSTGRESQL_REPLICATION_MODE=master
+#       - POSTGRESQL_REPLICATION_USER=repl_user
+#       - POSTGRESQL_REPLICATION_PASSWORD=repl_password
+#       - POSTGRESQL_USERNAME=postgres
+#       - POSTGRESQL_PASSWORD=my_password
+#       - POSTGRESQL_DATABASE=my_database
+#       - ALLOW_EMPTY_PASSWORD=yes
+
+#   postgresql-slave:
+#     image: docker.io/bitnami/postgresql:latest
+#     ports:
+#       - "5433:5432"
+#     depends_on:
+#       - postgresql-master
+#     environment:
+#       - POSTGRESQL_REPLICATION_MODE=slave
+#       - POSTGRESQL_REPLICATION_USER=repl_user
+#       - POSTGRESQL_REPLICATION_PASSWORD=repl_password
+#       - POSTGRESQL_MASTER_HOST=postgresql-master
+#       - POSTGRESQL_MASTER_PORT_NUMBER=5432
+#       - POSTGRESQL_PASSWORD=my_password
+#       - ALLOW_EMPTY_PASSWORD=yes
+#     volumes:
+#       - postgresql_slave_data:/bitnami/postgresql
+
+# volumes:
+#   mongodb_master_data:
+#   postgresql_master_data:
+#   postgresql_slave_data:
