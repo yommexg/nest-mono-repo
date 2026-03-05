@@ -16,7 +16,7 @@ import {
 } from './common/decorator';
 import { AuthService } from './auth.service';
 
-@Controller('jwt-auth')
+@Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
 

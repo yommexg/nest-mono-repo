@@ -17,6 +17,6 @@ async function bootstrap() {
   await app.startAllMicroservices();
   await app.listen(configService.get('PORT') ?? 3001);
 
-  console.log('Welcome to the Auth app');
+  console.log('Welcome to the Authentication app');
 }
 void bootstrap();
