@@ -3,10 +3,19 @@ import { Request } from 'express';
 
 export const GetCurrentUser = createParamDecorator(
   (data: string | undefined, ctx: ExecutionContext): any => {
-    const request = ctx.switchToHttp().getRequest<Request>();
-    const user = request.user;
+    if (ctx.getType() === 'http') {
+      const request = ctx.switchToHttp().getRequest<Request>();
+      const user = request.user;
 
-    return data ? user?.[data] : user;
+      return data ? user?.[data] : user;
+    }
+
+    if (ctx.getType() === 'rpc') {
+      const request = ctx.switchToRpc().getData<Request>();
+      const user = request.user;
+
+      return data ? user?.[data] : user;
+    }
   },
 );
 

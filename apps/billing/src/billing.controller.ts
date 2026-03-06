@@ -1,7 +1,7 @@
-import { Controller } from '@nestjs/common';
+import { Controller, UseGuards } from '@nestjs/common';
 import { BillingService } from './billing.service';
 import { Ctx, EventPattern, Payload, RmqContext } from '@nestjs/microservices';
-import { RabbitMqService } from '@app/common';
+import { JwtAuthGuard, RabbitMqService } from '@app/common';
 
 @Controller()
 export class BillingController {
@@ -10,6 +10,7 @@ export class BillingController {
     private readonly rabbitMqService: RabbitMqService,
   ) {}
 
+  @UseGuards(JwtAuthGuard)
   @EventPattern('order_created')
   handleOrderCreated(@Payload() data: any, @Ctx() context: RmqContext) {
     this.billingService.bill(data);

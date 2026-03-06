@@ -12,7 +12,7 @@ export class OrdersService {
     @Inject(BILLING_SERVICE) private billingClient: ClientProxy,
   ) {}
 
-  async createOrder(createOrderDto: CreateOrderDto) {
+  async createOrder(createOrderDto: CreateOrderDto, authentication: string) {
     const session = await this.ordersRepository.startTransaction();
 
     try {
@@ -23,6 +23,7 @@ export class OrdersService {
       await lastValueFrom(
         this.billingClient.emit('order_created', {
           createOrderDto,
+          Authentication: authentication,
         }),
       );
 

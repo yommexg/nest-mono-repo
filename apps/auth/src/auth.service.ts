@@ -5,6 +5,7 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Tokens } from './types';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { type Response } from 'express';
 
 import { AuthDto } from './dto';
 import { DatabaseService } from './database/database.service';
@@ -33,7 +34,7 @@ export class AuthService {
     return tokens;
   }
 
-  async signinLocal(dto: AuthDto): Promise<Tokens> {
+  async signinLocal(dto: AuthDto, response: Response): Promise<Tokens> {
     const user = await this.database.user.findUnique({
       where: {
         email: dto.email,
@@ -53,6 +54,14 @@ export class AuthService {
     const tokens = await this.generateTokens(user.id, user.email);
 
     await this.saveRefreshTokenDb(user.id, tokens.refresh_token);
+
+    const expires = new Date();
+    expires.setSeconds(expires.getSeconds() + 3600);
+
+    response.cookie('Authentication', tokens.access_token, {
+      httpOnly: true,
+      expires,
+    });
 
     return tokens;
   }
